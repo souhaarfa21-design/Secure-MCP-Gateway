@@ -9,15 +9,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import jakarta.validation.ConstraintViolationException;
 
 import com.gatewayapp.demo.guard.BlockedQueryException;
+import com.gatewayapp.demo.policy.ToolNotAllowedException;
+import com.gatewayapp.demo.security.CurrentCaller;
 
 /**
  * The audit log: one row in audit_log for EVERY tool call, without touching the tool code.
@@ -27,12 +25,16 @@ import com.gatewayapp.demo.guard.BlockedQueryException;
  * Which methods? Every method annotated with @McpTool, so a new tool is audited automatically.
  *
  * decision column:  ALLOWED = the tool ran
- *                   BLOCKED = the SQL guard refused the call (BlockedQueryException)
+ *                   BLOCKED = refused before running: the role policy (ToolNotAllowedException),
+ *                             the SQL guard (BlockedQueryException) or input validation
  *                   ERROR   = the tool failed for another reason
  */
 @Aspect
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+// Order 1 = outermost of OUR aspects, so it also records calls the policy blocks.
+// Not HIGHEST_PRECEDENCE: Spring's own ExposeInvocationInterceptor must run before any
+// aspect that binds arguments like "McpTool tool", or the call fails ("JoinPointMatch was NOT bound").
+@Order(1)
 public class AuditAspect {
 
     private static final Logger log = LoggerFactory.getLogger(AuditAspect.class);
@@ -46,13 +48,13 @@ public class AuditAspect {
     @Around("@annotation(tool)")
     public Object audit(ProceedingJoinPoint pjp, McpTool tool) throws Throwable {
         long start = System.nanoTime();
-        Caller caller = currentCaller();
+        CurrentCaller caller = CurrentCaller.get();
         try {
             Object result = pjp.proceed();                         // the tool really runs here
             Integer rows = (result instanceof Collection<?> c) ? c.size() : null;
             save(caller, tool.name(), "ALLOWED", null, rows, start);
             return result;
-        } catch (BlockedQueryException | ConstraintViolationException b) {
+        } catch (ToolNotAllowedException | BlockedQueryException | ConstraintViolationException b) {
             save(caller, tool.name(), "BLOCKED", b.getMessage(), null, start);
             throw b;
         } catch (Throwable e) {
@@ -61,16 +63,7 @@ public class AuditAspect {
         }
     }
 
-    /** Who is calling: read from the JWT that Spring Security already checked. */
-    private static Caller currentCaller() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth instanceof JwtAuthenticationToken jwt) {
-            return new Caller(jwt.getName(), jwt.getToken().getClaimAsString("agent"));
-        }
-        return new Caller("anonymous", null);
-    }
-
-    private void save(Caller caller, String tool, String decision, String reason, Integer rows, long start) {
+    private void save(CurrentCaller caller, String tool, String decision, String reason, Integer rows, long start) {
         long durationMs = (System.nanoTime() - start) / 1_000_000;
         try {
             jdbc.update("""
@@ -82,6 +75,4 @@ public class AuditAspect {
             log.error("Could not write audit row for tool {}", tool, e);
         }
     }
-
-    private record Caller(String username, String agent) {}
 }

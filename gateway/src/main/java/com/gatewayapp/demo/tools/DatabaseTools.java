@@ -11,9 +11,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
+import com.gatewayapp.demo.approval.ApprovalService;
 import com.gatewayapp.demo.guard.BlockedQueryException;
 import com.gatewayapp.demo.guard.SqlGuard;
+import com.gatewayapp.demo.security.CurrentCaller;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -26,7 +30,10 @@ import jakarta.validation.constraints.Size;
  *
  * Inputs are validated first (Bean Validation: blank, too long, wrong shape).
  * query_database then goes through SqlGuard: single SELECT, allowed tables and columns,
- * forced LIMIT. reply_ticket still sends immediately until the approval queue exists.
+ * forced LIMIT. reply_ticket does NOT send: it queues the reply for a human to approve.
+ *
+ * Which role may call which tool is decided by the role policy (application.yml,
+ * enforced by PolicyAspect) before any of these methods runs.
  */
 @Component
 @Validated
@@ -36,10 +43,12 @@ public class DatabaseTools {
 
     private final JdbcTemplate jdbc;
     private final SqlGuard guard;
+    private final ApprovalService approvals;
 
-    public DatabaseTools(JdbcTemplate jdbc, SqlGuard guard) {
+    public DatabaseTools(JdbcTemplate jdbc, SqlGuard guard, ApprovalService approvals) {
         this.jdbc = jdbc;
         this.guard = guard;
+        this.approvals = approvals;
     }
 
     @McpTool(name = "get_schema",
@@ -78,7 +87,8 @@ public class DatabaseTools {
     }
 
     @McpTool(name = "reply_ticket",
-            description = "Sends a reply message to the customer who opened a support ticket.")
+            description = "Proposes a reply to the customer who opened a support ticket. "
+                    + "The reply is NOT sent right away: it waits until a human reviewer approves it.")
     public String replyTicket(
             @McpToolParam(description = "The id of the ticket to answer", required = true)
             @Positive(message = "ticketId must be a positive number")
@@ -87,10 +97,27 @@ public class DatabaseTools {
             @NotBlank(message = "message must not be empty")
             @Size(max = 2000, message = "message must be at most 2000 characters")
             String message) {
-        // WARNING: sent immediately, no check. This is the way data can leave the company.
-        // The approval queue (Person B) puts it behind a human click.
+        // A reply is the way data can LEAVE the company, so it waits for a human click.
+        // Nothing reaches ticket_replies until someone approves it on the approvals page.
+        CurrentCaller caller = CurrentCaller.get();
         log.info("Tool called: reply_ticket  ticketId={}  message={}", ticketId, message);
-        jdbc.update("INSERT INTO ticket_replies (ticket_id, body) VALUES (?, ?)", ticketId, message);
-        return "Reply sent to the customer of ticket " + ticketId;
+        long actionId = approvals.queueReply(ticketId, message, caller.username(), caller.agent());
+        return "Reply to ticket " + ticketId + " is waiting for human approval (action #" + actionId
+                + "). It has NOT been sent to the customer yet.";
+    }
+
+    @McpTool(name = "read_audit_log",
+            description = "ADMIN ONLY. Returns the most recent tool calls recorded by the gateway: "
+                    + "who called which tool, whether it was allowed or blocked, and why.")
+    public List<Map<String, Object>> readAuditLog(
+            @McpToolParam(description = "How many recent rows to return (1 to 100)", required = true)
+            @Min(value = 1, message = "limit must be at least 1")
+            @Max(value = 100, message = "limit must be at most 100")
+            int limit) {
+        log.info("Tool called: read_audit_log  limit={}", limit);
+        return jdbc.queryForList("""
+                SELECT created_at, username, agent, tool, decision, reason, row_count, duration_ms
+                FROM audit_log ORDER BY created_at DESC LIMIT ?
+                """, limit);
     }
 }

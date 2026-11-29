@@ -20,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  *  - POST /token          open to everyone: it's where you log in to GET a token
  *  - /actuator/health     open: "is the gateway up?"
  *  - /error               open: Spring's error page (so 400s are not hidden as 401s)
+ *  - /api/approvals/**    the approval queue: ADMIN only (a human reviewer)
  *  - everything else      (including /mcp, the tools) needs a valid JWT:
  *                         Authorization: Bearer eyJ...
  *
@@ -40,6 +41,8 @@ public class SecurityConfig {
                         // /error: where Spring Boot sends failed requests to build the error reply.
                         // If it is locked, a 400 (bad input) on /token turns into a 401.
                         .requestMatchers("/token", "/actuator/health", "/error").permitAll()
+                        // only a human ADMIN may see and decide on queued replies (403 for others)
+                        .requestMatchers("/api/approvals/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleFromToken())));
@@ -49,7 +52,7 @@ public class SecurityConfig {
     /**
      * Our tokens carry the role in a "role" claim (e.g. "SUPPORT").
      * Spring Security turns it into the authority "ROLE_SUPPORT", so later we can write
-     * rules like hasRole("ADMIN") (Wednesday's role policy).
+     * rules like hasRole("ADMIN") (used for /api/approvals above).
      */
     private static JwtAuthenticationConverter roleFromToken() {
         JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();

@@ -1,4 +1,4 @@
- id | username |     agent     |      tool      | decision | row_count |          created_at           
+ id | username |     agent     |      tool      | decision | row_count |          created_at
 ----+----------+---------------+----------------+----------+-----------+-------------------------------
  14 | alice    | support-agent | reply_ticket   | ALLOWED  |           | 2026-11-25 18:16:09.706295+00
  13 | alice    | support-agent | query_database | ALLOWED  |        20 | 2026-11-25 18:16:08.163771+00

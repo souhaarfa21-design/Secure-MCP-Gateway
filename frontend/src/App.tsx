@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
+import { Approvals } from "./Approvals";
 
 const AGENT_URL = import.meta.env.VITE_AGENT_URL ?? "http://localhost:8081";
 const CHAT_PATH = "/api/chat";
@@ -10,7 +11,19 @@ const AGENT_NAME = "support-agent";
 // What the gateway's /token endpoint returns
 type TokenResponse = { access_token: string; token_type: string; expires_in: number };
 // Who is signed in. Kept in memory only: a page reload signs you out (safer than localStorage).
-type Session = { username: string; token: string; expiresAt: number };
+type Session = { username: string; role: string; token: string; expiresAt: number };
+type View = "chat" | "approvals";
+
+// Reads the "role" claim from the token (display only: the gateway checks the real token)
+function roleOf(token: string): string {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(part)) as { role?: unknown };
+    return typeof claims.role === "string" ? claims.role : "?";
+  } catch {
+    return "?";
+  }
+}
 
 type Role = "user" | "agent" | "error";
 type Turn = { id: number; role: Role; text: string };
@@ -39,6 +52,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<Link>("unknown");
   const [session, setSession] = useState<Session | null>(null);
+  const [view, setView] = useState<View>("chat");
   const endRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
 
@@ -104,8 +118,14 @@ export default function App() {
             </div>
           </div>
           <nav className="nav" aria-label="Sections">
-            <a className="active" aria-current="page">Conversation</a>
-            <a className="soon" aria-disabled="true">Approvals <em>soon</em></a>
+            <button type="button" className={view === "chat" ? "active" : ""}
+                    aria-current={view === "chat" ? "page" : undefined} onClick={() => setView("chat")}>
+              Conversation
+            </button>
+            <button type="button" className={view === "approvals" ? "active" : ""}
+                    aria-current={view === "approvals" ? "page" : undefined} onClick={() => setView("approvals")}>
+              Approvals <em>admin</em>
+            </button>
             <a className="soon" aria-disabled="true">Audit dashboard <em>soon</em></a>
           </nav>
           <section className="path">
@@ -120,19 +140,26 @@ export default function App() {
 
         <main className="main">
           <header className="bar">
-            <h1>Support assistant</h1>
+            <h1>{view === "chat" ? "Support assistant" : "Approvals"}</h1>
             <div className="bar-right">
               <span className={`pill ${link}`}><i />{linkLabel}</span>
               {session && (
                   <span className="who">
-                    Signed in as <strong>{session.username}</strong>
+                    Signed in as <strong>{session.username}</strong> ({session.role.toLowerCase()})
                     <button type="button" onClick={() => setSession(null)}>Sign out</button>
                   </span>
               )}
             </div>
           </header>
 
-          <div className="thread" role="log" aria-live="polite">
+          {session && view === "approvals" && (
+              <div className="thread">
+                <Approvals gatewayUrl={GATEWAY_URL} token={session.token} username={session.username}
+                           onExpired={() => setSession(null)} />
+              </div>
+          )}
+
+          <div className="thread" role="log" aria-live="polite" hidden={!!session && view !== "chat"}>
             {!session && <LoginCard onSignedIn={setSession} />}
             {session && turns.length === 0 && (
                 <div className="empty">
@@ -160,7 +187,7 @@ export default function App() {
             <div ref={endRef} />
           </div>
 
-          <div className="composer">
+          <div className="composer" hidden={view !== "chat"}>
           <textarea
               rows={1}
               value={input}
@@ -200,7 +227,8 @@ function LoginCard({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
       if (res.status === 401) throw new Error("Wrong username or password.");
       if (!res.ok) throw new Error(`The gateway answered HTTP ${res.status}.`);
       const data = (await res.json()) as TokenResponse;
-      onSignedIn({ username, token: data.access_token, expiresAt: Date.now() + data.expires_in * 1000 });
+      onSignedIn({ username, role: roleOf(data.access_token), token: data.access_token,
+                   expiresAt: Date.now() + data.expires_in * 1000 });
     } catch (err) {
       const m = err instanceof Error ? err.message : "";
       setError(m.startsWith("Wrong") || m.startsWith("The gateway") ? m : "The gateway is not reachable on port 8080.");
