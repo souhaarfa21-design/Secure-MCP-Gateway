@@ -8,12 +8,20 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-/** The role policy in plain Java (no Spring, no database): same rules as application.yml. */
 class ToolPolicyPropertiesTest {
 
-    private final ToolPolicyProperties policy = new ToolPolicyProperties(Map.of(
-            "SUPPORT", List.of("get_schema", "query_database", "reply_ticket"),
-            "ADMIN", List.of("get_schema", "query_database", "reply_ticket", "read_audit_log")));
+    private final ToolPolicyProperties policy =
+            new ToolPolicyProperties(Map.of(
+                    "SUPPORT",
+                    List.of("get_schema", "query_database", "reply_ticket"),
+                    "ADMIN",
+                    List.of(
+                            "get_schema",
+                            "query_database",
+                            "reply_ticket",
+                            "read_audit_log"
+                    )
+            ));
 
     @Test
     void supportCanUseItsTools() {
@@ -33,8 +41,8 @@ class ToolPolicyPropertiesTest {
 
     @Test
     void unlistedRoleGetsNothing() {
-        assertFalse(policy.allows("SERVICE", "get_schema"));   // the agent's startup login
-        assertFalse(policy.allows(null, "get_schema"));        // no token at all
+        assertFalse(policy.allows("SERVICE", "get_schema"));
+        assertFalse(policy.allows(null, "get_schema"));
         assertFalse(policy.allows("HACKER", "query_database"));
     }
 
