@@ -10,9 +10,11 @@ app:
       SUPPORT:
         - get_schema
         - query_database
+        - get_ticket
         - reply_ticket
       ADMIN:
         - get_schema
         - query_database
+        - get_ticket
         - reply_ticket
         - read_audit_log      # admin-only: who called what, and what was blocked

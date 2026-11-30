@@ -10,7 +10,7 @@ class SqlGuardTest {
     record Case(String sql, boolean allowed) {}
 
     static final List<Case> CASES = List.of(
-            new Case("SELECT id, name, plan FROM customers WHERE plan = 'PRO'", true),
+            new Case("SELECT id, full_name, plan FROM customers WHERE plan = 'PRO'", true),
             new Case("SELECT count(*) FROM customers", true),
             new Case("SELECT plan, count(*) FROM customers GROUP BY plan", true),
             new Case("SELECT subject, status FROM tickets ORDER BY created_at DESC LIMIT 5", true),
@@ -24,7 +24,12 @@ class SqlGuardTest {
             new Case("SELECT id FROM customers WHERE email LIKE 'a%'", false),   // restricted column in WHERE
             new Case("SELECT id FROM customers WHERE pg_sleep(10) IS NULL", false),
             new Case("SELECT id FROM customers WHERE set_config('app.user','bob',true) IS NOT NULL", false),
-            new Case("SELEC id FRM customers", false)                            // parse failure
+            new Case("SELEC id FRM customers", false),                           // parse failure
+            new Case("SELECT id FROM customers UNION SELECT id FROM audit_log", false), // UNION to another table
+            new Case("SELECT phone FROM customers", false),                      // restricted column
+            new Case("SELECT id FROM customers WHERE account_manager = 'bob'", false), // RLS column
+            new Case("SELECT table_name FROM information_schema.tables", false), // catalog
+            new Case("WITH x AS (SELECT id FROM customers) SELECT id FROM x", false)
     );
 
     @Test

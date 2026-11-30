@@ -21,6 +21,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  *  - /actuator/health     open: "is the gateway up?"
  *  - /error               open: Spring's error page (so 400s are not hidden as 401s)
  *  - /api/approvals/**    the approval queue: ADMIN only (a human reviewer)
+ *  - /api/admin/**        dashboard numbers and alerts: ADMIN only
  *  - everything else      (including /mcp, the tools) needs a valid JWT:
  *                         Authorization: Bearer eyJ...
  *
@@ -43,6 +44,8 @@ public class SecurityConfig {
                         .requestMatchers("/token", "/actuator/health", "/error").permitAll()
                         // only a human ADMIN may see and decide on queued replies (403 for others)
                         .requestMatchers("/api/approvals/**").hasRole("ADMIN")
+                        // dashboard statistics and the alerts list (week 3)
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleFromToken())));

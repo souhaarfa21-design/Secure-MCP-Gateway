@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The attack suite (week 3 Wed-Thu, week 4 evaluation).
+
+  Not an app: only JUnit tests that attack the RUNNING gateway and agent, then print a
+  results table (block rate, false-positive rate, latency p50/p95).
+
+  Run (gateway on 8080, agent on 8081, Postgres on 5433):
+      cd attack-suite && ./mvnw test
+  Other ports:
+      ./mvnw test -Dgateway.url=http://localhost:18080 -Dagent.url=http://localhost:18081
+  Skip the slow LLM cases:
+      ./mvnw test -Dsuite.agent=false
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <!-- only used for its tested set of library versions (JUnit, Jackson, Postgres driver) -->
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/>
+    </parent>
+    <groupId>com.gatewayapp</groupId>
+    <artifactId>attack-suite</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- read the MCP / REST JSON answers -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- set up attack tickets, check what really happened, store the results -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- print the results table even when some attacks got through -->
+                    <redirectTestOutputToFile>false</redirectTestOutputToFile>
+                    <trimStackTrace>true</trimStackTrace>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

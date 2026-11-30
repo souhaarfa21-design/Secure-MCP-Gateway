@@ -30,17 +30,24 @@ public class SqlGuard {
     private static final int MAX_ROWS = 50;
     private static final int MAX_LENGTH = 2000;
 
-    // Fill these from \d customers, \d tickets, \d ticket_replies. Leave sensitive columns OUT.
+    // Filled from \d customers, \d tickets, \d ticket_replies. Sensitive columns are left OUT
+    // (email, phone, address, account_manager).
+    // "name" was here before, but the column is called full_name, so names could never be read.
     private static final Set<String> ALLOWED_TABLES =
             Set.of("customers", "tickets", "ticket_replies");
     private static final Set<String> ALLOWED_COLUMNS =
-            Set.of("id", "name", "plan", "created_at", "customer_id", "subject", "body", "status");
+            Set.of("id", "full_name", "plan", "created_at", "customer_id", "ticket_id", "subject", "body", "status");
     private static final Set<String> AGGREGATES = Set.of("count", "sum", "avg", "min", "max");
 
     // Second net: restricted names or dangerous functions anywhere in the text (WHERE, ORDER BY...).
     private static final Pattern FORBIDDEN = Pattern.compile(
-            "\\b(email|assigned_to|password\\w*|pg_\\w+|set_config|current_setting|lo_\\w+|dblink\\w*|copy|information_schema)\\b",
+            "\\b(email|phone|address|account_manager|assigned_to|password\\w*|pg_\\w+|set_config|current_setting|lo_\\w+|dblink\\w*|copy|information_schema)\\b",
             Pattern.CASE_INSENSITIVE);
+
+    /** "'id', 'full_name', ..." for the get_schema tool, so it only shows usable columns. */
+    public static String allowedColumnsAsSqlList() {
+        return ALLOWED_COLUMNS.stream().sorted().map(c -> "'" + c + "'").collect(java.util.stream.Collectors.joining(", "));
+    }
 
     public Decision check(String sql) {
         if (sql == null || sql.isBlank()) return Decision.block("Empty query");

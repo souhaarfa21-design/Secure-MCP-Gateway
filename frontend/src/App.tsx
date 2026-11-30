@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
 import { Approvals } from "./Approvals";
+import { Dashboard } from "./Dashboard";
+import { Alerts } from "./Alerts";
 
 const AGENT_URL = import.meta.env.VITE_AGENT_URL ?? "http://localhost:8081";
 const CHAT_PATH = "/api/chat";
@@ -12,7 +14,8 @@ const AGENT_NAME = "support-agent";
 type TokenResponse = { access_token: string; token_type: string; expires_in: number };
 // Who is signed in. Kept in memory only: a page reload signs you out (safer than localStorage).
 type Session = { username: string; role: string; token: string; expiresAt: number };
-type View = "chat" | "approvals";
+type View = "chat" | "approvals" | "dashboard" | "alerts";
+const TITLES: Record<View, string> = { chat: "Support assistant", approvals: "Approvals", dashboard: "Audit dashboard", alerts: "Alerts" };
 
 // Reads the "role" claim from the token (display only: the gateway checks the real token)
 function roleOf(token: string): string {
@@ -126,7 +129,14 @@ export default function App() {
                     aria-current={view === "approvals" ? "page" : undefined} onClick={() => setView("approvals")}>
               Approvals <em>admin</em>
             </button>
-            <a className="soon" aria-disabled="true">Audit dashboard <em>soon</em></a>
+            <button type="button" className={view === "dashboard" ? "active" : ""}
+                    aria-current={view === "dashboard" ? "page" : undefined} onClick={() => setView("dashboard")}>
+              Audit dashboard <em>admin</em>
+            </button>
+            <button type="button" className={view === "alerts" ? "active" : ""}
+                    aria-current={view === "alerts" ? "page" : undefined} onClick={() => setView("alerts")}>
+              Alerts <em>admin</em>
+            </button>
           </nav>
           <section className="path">
             <h2>How an answer is made</h2>
@@ -140,7 +150,7 @@ export default function App() {
 
         <main className="main">
           <header className="bar">
-            <h1>{view === "chat" ? "Support assistant" : "Approvals"}</h1>
+            <h1>{TITLES[view]}</h1>
             <div className="bar-right">
               <span className={`pill ${link}`}><i />{linkLabel}</span>
               {session && (
@@ -156,6 +166,18 @@ export default function App() {
               <div className="thread">
                 <Approvals gatewayUrl={GATEWAY_URL} token={session.token} username={session.username}
                            onExpired={() => setSession(null)} />
+              </div>
+          )}
+
+          {session && view === "dashboard" && (
+              <div className="thread wide">
+                <Dashboard gatewayUrl={GATEWAY_URL} token={session.token} onExpired={() => setSession(null)} />
+              </div>
+          )}
+
+          {session && view === "alerts" && (
+              <div className="thread">
+                <Alerts gatewayUrl={GATEWAY_URL} token={session.token} onExpired={() => setSession(null)} />
               </div>
           )}
 
