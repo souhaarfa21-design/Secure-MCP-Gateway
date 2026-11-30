@@ -1,0 +1,18 @@
+Role policy (week 2 Wed, Person B): which role may call which MCP tool.
+# Read by ToolPolicyProperties, enforced on every tool call by PolicyAspect.
+# The other settings stay in application.properties; Spring Boot reads both files.
+#
+# Deny by default: a role that is not listed here may call no tool at all.
+# SERVICE (the agent's own login at startup) is left out on purpose: it may only LIST tools.
+app:
+  policy:
+    roles:
+      SUPPORT:
+        - get_schema
+        - query_database
+        - reply_ticket
+      ADMIN:
+        - get_schema
+        - query_database
+        - reply_ticket
+        - read_audit_log

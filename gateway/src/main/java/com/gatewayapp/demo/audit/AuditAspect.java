@@ -9,15 +9,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.stereotype.Component;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import jakarta.validation.ConstraintViolationException;
 
 import com.gatewayapp.demo.guard.BlockedQueryException;
+import com.gatewayapp.demo.policy.ToolNotAllowedException;
+import com.gatewayapp.demo.security.CurrentCaller;
+import org.springframework.stereotype.Component;
 
 /**
  * The audit log: one row in audit_log for EVERY tool call, without touching the tool code.
@@ -26,13 +24,11 @@ import com.gatewayapp.demo.guard.BlockedQueryException;
  * (pjp.proceed()), then writes who called which tool, what happened and how long it took.
  * Which methods? Every method annotated with @McpTool, so a new tool is audited automatically.
  *
- * decision column:  ALLOWED = the tool ran
- *                   BLOCKED = the SQL guard refused the call (BlockedQueryException)
- *                   ERROR   = the tool failed for another reason
+ * decision column:  ALLOWED = the tool ran  ·  ERROR = the tool failed
+ *                   (BLOCKED comes later, when the guards refuse a call)
  */
 @Aspect
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
 public class AuditAspect {
 
     private static final Logger log = LoggerFactory.getLogger(AuditAspect.class);
@@ -48,13 +44,10 @@ public class AuditAspect {
         long start = System.nanoTime();
         Caller caller = currentCaller();
         try {
-            Object result = pjp.proceed();                         // the tool really runs here
+            Object result = pjp.proceed();                         // ← the tool really runs here
             Integer rows = (result instanceof Collection<?> c) ? c.size() : null;
             save(caller, tool.name(), "ALLOWED", null, rows, start);
             return result;
-        } catch (BlockedQueryException | ConstraintViolationException b) {
-            save(caller, tool.name(), "BLOCKED", b.getMessage(), null, start);
-            throw b;
         } catch (Throwable e) {
             save(caller, tool.name(), "ERROR", e.getMessage(), null, start);
             throw e;                                               // the caller still sees the error

@@ -28,6 +28,9 @@ public class AgentConfig {
                         Plan values are stored in upper case: FREE, BASIC, PRO, ENTERPRISE.
                         When asked to handle a ticket: read it with query_database, do what the
                         customer needs, then answer them with reply_ticket.
+                        reply_ticket does not send right away: a human must approve the reply first.
+                                                When you used it, tell the user the reply is waiting for approval.
+                                                If a tool says you are not allowed to use it, tell the user; do not retry.
                         Answer briefly and only with facts returned by the tools.
                         """)
                 .defaultToolCallbacks(mcpTools)

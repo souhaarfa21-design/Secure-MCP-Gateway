@@ -97,3 +97,34 @@ form button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+/* Nav buttons (were links) */
+.nav button { font: inherit; text-align: left; border: 0; background: none; cursor: pointer; padding: 9px 12px; border-radius: 8px; font-size: 15px; color: #b6c0dc; display: flex; justify-content: space-between; }
+.nav button:hover { color: #fff; }
+.nav button.active { background: var(--ink-2); color: #fff; box-shadow: inset 3px 0 0 var(--teal); }
+[hidden] { display: none !important; }
+
+/* Approvals (week 2 Thu-Fri) */
+.approvals { display: flex; flex-direction: column; gap: 14px; }
+.approvals-head p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.filters button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.muted { color: var(--muted); }
+.notice { background: var(--teal-soft); color: #0b625c; border-radius: 8px; padding: 8px 12px; margin: 0; }
+.action { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.action.pending { border-left: 4px solid var(--amber); }
+.action header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.status { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--paper); color: var(--muted); }
+.status.pending { background: #fbf1df; color: var(--amber); }
+.status.approved { background: var(--teal-soft); color: #0b625c; }
+.status.rejected { background: var(--red-soft); color: var(--red); }
+.action dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.action dt { color: var(--muted); }
+.action dd { margin: 0; overflow-wrap: anywhere; }
+.action .body { margin: 0; padding: 12px 14px; background: var(--paper); border-radius: 8px; font: inherit; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; }
+.decide { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
+.decide small { color: var(--muted); margin-right: auto; }
+.decide button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 10px; cursor: pointer; }
+.decide .approve { border: 0; background: var(--teal); color: #fff; }
+.decide .reject { border: 1px solid #f0c4bf; background: var(--red-soft); color: var(--red); }
+.decide button:disabled { opacity: .5; cursor: not-allowed; }

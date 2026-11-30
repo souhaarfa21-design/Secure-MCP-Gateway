@@ -36,7 +36,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())          // no cookies/sessions → CSRF can't happen
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/token", "/actuator/health").permitAll()
+                        .requestMatchers("/token", "/actuator/health", "/error").permitAll()
+                        // only a human ADMIN may see and decide on queued replies (403 for others)
+                        .requestMatchers("/api/approvals/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleFromToken())));
@@ -46,7 +48,7 @@ public class SecurityConfig {
     /**
      * Our tokens carry the role in a "role" claim (e.g. "SUPPORT").
      * Spring Security turns it into the authority "ROLE_SUPPORT", so later we can write
-     * rules like hasRole("ADMIN") (Wednesday's role policy).
+     * rules like hasRole("ADMIN") (used for /api/approvals above).
      */
     private static JwtAuthenticationConverter roleFromToken() {
         JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();
