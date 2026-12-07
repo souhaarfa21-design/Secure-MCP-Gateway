@@ -40,7 +40,7 @@ cp agent/.env.example agent/.env                       # same GROQ_API_KEY / pas
 (cd frontend && npm install && npm run dev)            # http://localhost:5173
 ```
 
-Sign in as `alice`/`bob`/`carol` (SUPPORT) or `admin` with `DEMO_PASSWORD`.
+Sign in as `teyssir`/`souha`/`amin` (SUPPORT) or `admin` with `DEMO_PASSWORD`.
 Admin pages: **Approvals**, **Audit dashboard**, **Alerts**.
 
 ## Attack suite and evaluation

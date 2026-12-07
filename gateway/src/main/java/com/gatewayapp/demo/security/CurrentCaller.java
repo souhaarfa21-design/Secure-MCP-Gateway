@@ -7,7 +7,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 /**
  * Who is making the current request, read from the JWT that Spring Security already checked.
  *
- *   username = "sub" claim   (alice, admin, support-agent ...)
+ *   username = "sub" claim   (teyssir, admin, support-agent ...)
  *   role     = "role" claim  (SUPPORT, ADMIN, SERVICE)
  *   agent    = "agent" claim (which AI agent is acting for that user)
  *

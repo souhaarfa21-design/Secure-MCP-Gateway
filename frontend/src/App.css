@@ -71,7 +71,7 @@ body { background: var(--paper); }
 .turn.user p { background: var(--ink); color: #fff; border-radius: 16px 16px 4px 16px; }
 .turn.agent p { background: var(--card); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; }
 .turn.error p { background: var(--red-soft); color: var(--red); border: 1px solid #f0c4bf; border-radius: 10px; font-size: 14.5px; }
-.avatar { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--teal); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-top: 4px; }
+.avatar { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--teal); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; letter-spacing: .02em; margin-top: 4px; }
 
 .dots { display: flex; gap: 5px; align-items: center; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: pulse 1s infinite ease-in-out; }

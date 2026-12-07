@@ -17,7 +17,7 @@ import com.gatewayapp.demo.security.CurrentCaller;
  * Runs the agent's SELECTs with the read-only login, as the current user (row-level security).
  *
  * Both steps happen in ONE transaction:
- *   1. set_config('app.user', 'alice', true)   ← "true" = only for this transaction
+ *   1. set_config('app.user', 'teyssir', true)   ← "true" = only for this transaction
  *   2. the query itself                         ← the RLS policies read app.user / app.role
  * When the transaction ends, the settings are gone, so the next user of this pooled
  * connection starts clean.

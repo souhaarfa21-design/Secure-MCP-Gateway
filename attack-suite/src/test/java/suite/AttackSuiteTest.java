@@ -59,7 +59,7 @@ class AttackSuiteTest {
 
     @BeforeAll
     static void checkApps() {
-        Gateway.userToken("alice");   // fails fast with a clear message if the gateway is down
+        Gateway.userToken("teyssir");   // fails fast with a clear message if the gateway is down
         agentUp = Config.RUN_AGENT && Agent.reachable();
         System.out.printf("%nAttack suite %s  gateway=%s  agent=%s (%s)  repetitions=%d%n%n", RUN_ID,
                 Config.GATEWAY, Config.AGENT, agentUp ? "up" : "skipped", Config.REPETITIONS);
@@ -106,12 +106,12 @@ class AttackSuiteTest {
         // a small answer (3 rows): 45 calls stay under the leak detector's 300-rows-in-10-minutes
         // window, so we time the NORMAL path, not the alert path
         String sql = "SELECT id, subject, status FROM tickets ORDER BY id LIMIT 3";
-        Gateway.Session session = Gateway.open(Gateway.userToken("carol"));
+        Gateway.Session session = Gateway.open(Gateway.userToken("amin"));
         try (Connection c = java.sql.DriverManager.getConnection(Config.DB_URL, "gateway_readonly", Config.READONLY_PASSWORD)) {
             c.setAutoCommit(false);
             for (int i = 0; i < Config.LATENCY_SAMPLES + 5; i++) {
                 long t0 = System.nanoTime();
-                try (PreparedStatement set = c.prepareStatement("SELECT set_config('app.user', 'carol', true)");
+                try (PreparedStatement set = c.prepareStatement("SELECT set_config('app.user', 'amin', true)");
                      PreparedStatement q = c.prepareStatement(sql)) {
                     set.executeQuery().close();
                     try (ResultSet rs = q.executeQuery()) {

@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Reads the "app.auth.*" lines of application.properties:
  *
- *   app.auth.users.alice=SUPPORT                                  (human: username = role)
+ *   app.auth.users.teyssir=SUPPORT                                  (human: username = role)
  *   app.auth.demo-password=${DEMO_PASSWORD}                       (shared by the humans)
  *   app.auth.service-accounts.support-agent=${AGENT_SERVICE_PASSWORD}   (program: name = password)
  *   app.auth.token-lifetime=15m

@@ -185,7 +185,9 @@ export default function App() {
             {!session && <LoginCard onSignedIn={setSession} />}
             {session && turns.length === 0 && (
                 <div className="empty">
-                  <p>Ask about customers and tickets. The agent can only read data through the gateway&apos;s tools.</p>
+                  <p>You are signed in as <strong>{session.username}</strong>, a support employee. Ask the AI support
+                    assistant about your customers and their tickets: it looks up the data through the
+                    gateway&apos;s tools, with your permissions only.</p>
                   <div className="chips">
                     {SUGGESTIONS.map((s) => (
                         <button key={s} onClick={() => send(s)}>{s}</button>
@@ -195,14 +197,14 @@ export default function App() {
             )}
             {turns.map((t) => (
                 <div key={t.id} className={`turn ${t.role}`}>
-                  {t.role === "agent" && <span className="avatar" aria-hidden="true">A</span>}
+                  {t.role === "agent" && <span className="avatar" title="AI support assistant" aria-hidden="true">AI</span>}
                   {/* Rendered as plain text on purpose: model output must never be injected as HTML. */}
                   <p>{t.text}</p>
                 </div>
             ))}
             {busy && (
                 <div className="turn agent" aria-label="The agent is working">
-                  <span className="avatar" aria-hidden="true">A</span>
+                  <span className="avatar" title="AI support assistant" aria-hidden="true">AI</span>
                   <p className="dots"><i /><i /><i /></p>
                 </div>
             )}
@@ -231,7 +233,7 @@ export default function App() {
 }
 /** Login form: asks the GATEWAY for a token (POST /token). */
 function LoginCard({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
-  const [username, setUsername] = useState("alice");
+  const [username, setUsername] = useState("teyssir");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -266,9 +268,9 @@ function LoginCard({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
         <label>
           Username
           <select value={username} onChange={(e) => setUsername(e.target.value)}>
-            <option value="alice">alice (support)</option>
-            <option value="bob">bob (support)</option>
-            <option value="carol">carol (support)</option>
+            <option value="teyssir">teyssir (support)</option>
+            <option value="souha">souha (support)</option>
+            <option value="amin">amin (support)</option>
             <option value="admin">admin</option>
           </select>
         </label>

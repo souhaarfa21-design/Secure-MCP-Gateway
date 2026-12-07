@@ -24,11 +24,11 @@ approvals' `@Transactional` could run with the read-only login and fail.
 
 **`set_config(..., true)` and pooled connections.** The current user for row-level security
 is set with `is_local = true`, inside the same transaction as the query. With `false`, the
-value would stay on the pooled connection and the next user (bob) could run with alice's
+value would stay on the pooled connection and the next user (souha) could run with teyssir's
 rights.
 
 **RLS hides rows but must also hide existence.** "Ticket 1 does not exist" and "ticket 1 is
-bob's" give the same answer, so alice cannot map other users' tickets. Those refusals count
+souha's" give the same answer, so teyssir cannot map other users' tickets. Those refusals count
 as BLOCKED, so probing raises a denial alert.
 
 **The SQL guard caps one query, not a session.** LIMIT 50 stops a one-shot dump, but a
@@ -36,7 +36,7 @@ patient attacker pages with OFFSET. The leak detector adds a window rule: more t
 from one tool in 10 minutes → alert (case A13).
 
 **Test data can trigger your own detectors.** Our first latency benchmark read ~900 rows as
-carol; running the suite twice in 10 minutes made a normal 30-row query by carol look like a
+amin; running the suite twice in 10 minutes made a normal 30-row query by amin look like a
 bulk read, and the benchmark itself was timing the alert path. The detector was right; the benchmark now reads 3 rows per call and the normal case uses another user.
 
 **The SQL guard allowed a column that did not exist.** `ALLOWED_COLUMNS` had `name`, but the

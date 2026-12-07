@@ -2,6 +2,7 @@ package com.gatewayapp.demo.seed;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Random;
 
@@ -25,7 +26,7 @@ public class DataSeeder implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
     private static final String[] PLANS = {"FREE", "BASIC", "PRO", "ENTERPRISE"};
-    private static final String[] MANAGERS = {"alice", "bob", "carol"};
+    private static final String[] MANAGERS = {"teyssir", "souha", "amin"};
     private static final String[] STATUSES = {"OPEN", "PENDING", "CLOSED"};
 
     private final JdbcTemplate jdbc;
@@ -75,15 +76,17 @@ public class DataSeeder implements CommandLineRunner {
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, customers);
 
-        List<Long> ids = jdbc.queryForList("SELECT id FROM customers ORDER BY id", Long.class);
+        List<Map<String, Object>> saved = jdbc.queryForList("SELECT id, full_name FROM customers ORDER BY id");
         List<Object[]> tickets = new ArrayList<>();
-        for (Long customerId : ids) {
+        for (Map<String, Object> customer : saved) {
             int n = random.nextInt(3); // 0–2 tickets per customer
             for (int t = 0; t < n; t++) {
+                // realistic English support requests (TicketTexts), signed with the customer's first name
+                String[] text = TicketTexts.ticket(random, (String) customer.get("full_name"));
                 tickets.add(new Object[]{
-                        customerId,
-                        faker.lorem().sentence(6),
-                        faker.lorem().paragraph(3),
+                        customer.get("id"),
+                        text[0],
+                        text[1],
                         STATUSES[random.nextInt(STATUSES.length)]
                 });
             }

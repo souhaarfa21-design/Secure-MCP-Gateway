@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * POST /token  {"username":"alice", "password":"...", "agent":"support-agent"}
+ * POST /token  {"username":"teyssir", "password":"...", "agent":"support-agent"}
  * →            {"access_token":"eyJ...", "token_type":"Bearer", "expires_in":900}
  *
  * The token says WHO is calling (sub), with WHICH role (role), through WHICH agent (agent).
@@ -71,7 +71,7 @@ public class TokenController {
             role = SERVICE_ROLE;
             expectedPassword = servicePassword.getBytes(StandardCharsets.UTF_8);
         } else {
-            // a human (alice, bob, ...) logging in with the shared demo password
+            // a human (teyssir, souha, ...) logging in with the shared demo password
             role = userRoles.get(request.username());
             expectedPassword = demoPassword;
         }
